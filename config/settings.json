@@ -1,1 +1,29 @@
-
+{
+  "data": {
+    "start_date": "2025-12-24",
+    "end_date": "2026-12-24",
+    "interval": "1h"
+  },
+  "portfolio": {
+    "initial_capital": 100000,
+    "capital_risk_per_trade": 0.1,
+    "max_open_positions": 5
+  },
+  "strategy": {
+    "square_off_time": "15:15"
+  },
+  "friction": {
+    "brokerage_per_order": 20,
+    "brokerage_pct": 0.03,
+    "stt":0.025,
+    "nse_exchange_transaction_charges":0.00297,
+    "sebi_turnover_charges": 0.0001,
+    "stamp_duty":0.003,
+    "gst":18,
+    "slippage_pct": 0.05
+  },
+  "ma_crossover":{
+    "long_window":21,
+    "short_window":9
+  }
+}
