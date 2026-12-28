@@ -60,4 +60,4 @@ for ticker in tickers:
 #4.1. ma_crossover
 from python.strategies.ma_crossover import ma_crossover
 ma_crossover(ticker_candles,start,end)
-plot_graph(cwd/"results"/"ma_crossover.csv")
+plot_graph(cwd/"results"/"ma_crossover.csv",cwd/"results"/"ma_crossover.png")
