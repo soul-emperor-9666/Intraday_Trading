@@ -93,7 +93,7 @@ from datetime import datetime
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
-def plot_graph(filepath):
+def plot_graph(filepath, output_filepath):
     with open(filepath, mode="r", newline="", encoding="utf-8") as f:
         next(f, None)
         next(f, None)
@@ -130,7 +130,7 @@ def plot_graph(filepath):
     ax2.grid(True, alpha=0.3)
 
     # 3. Bottom graph: Friction bars
-    ax3.bar(dates, friction, color="gold")  # 'gold' is easier to read against white than pure 'yellow'
+    ax3.bar(dates, friction, color="gold")
     ax3.set_ylabel("Friction")
     ax3.grid(True, alpha=0.3)
 
@@ -139,8 +139,14 @@ def plot_graph(filepath):
     fig.autofmt_xdate()
 
     plt.tight_layout()
-    plt.show()
+
+    # Ensure the destination directory exists
+    Path(output_filepath).parent.mkdir(parents=True, exist_ok=True)
+
+    # Save the figure and free up memory
+    plt.savefig(output_filepath, dpi=300, bbox_inches="tight")
+    plt.close(fig)
 
 
 if __name__=="__main__":
-    plot_graph(cwd/"results"/"ma_crossover.csv")
+    plot_graph(cwd/"results"/"ma_crossover.csv",cwd/"results"/"ma_crossover.png")
