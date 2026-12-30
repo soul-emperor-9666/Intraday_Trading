@@ -30,7 +30,7 @@ def refine_data(filepath_read,filepath_write,dict):
                 i+=1
             else:
                 j+=1
-    print(f"Written {i} rows, deleted {j} rows for {str(filepath_read).split('\\')[-1]}.")
+    print(f"Written {i} rows, deleted {j} rows for Path(filepath_read).name}.")
     dict[str(filepath_read).split('\\')[-1][:-4]]=i
 def add_date(date_str,days):
     date=datetime.strptime(date_str,"%Y-%m-%d")
