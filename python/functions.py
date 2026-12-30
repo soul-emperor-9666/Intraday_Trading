@@ -25,13 +25,14 @@ def refine_data(filepath_read,filepath_write,dict):
         j=0
         writer=csv.writer(f,delimiter=" ")
         for row in data:
-            if 0 not in row:
+            if "0000000.0" not in row:
                 writer.writerow(row)
                 i+=1
             else:
                 j+=1
-    print(f"Written {i} rows, deleted {j} rows for Path(filepath_read).name}.")
-    dict[str(filepath_read).split('\\')[-1][:-4]]=i
+    print(f"Written {i} rows, deleted {j} rows for {Path(filepath_read).name}.")
+    dict[Path(filepath_read).stem] = i
+
 def add_date(date_str,days):
     date=datetime.strptime(date_str,"%Y-%m-%d")
     date=date+timedelta(days)
