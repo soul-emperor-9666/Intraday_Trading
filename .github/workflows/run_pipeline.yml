@@ -1,0 +1,40 @@
+name: Run Trading Pipeline
+
+on:
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+  # Optional: automatically runs every weekday at 16:00 UTC (9:30 PM IST)
+  schedule:
+    - cron: '0 16 * * 1-5'
+
+permissions:
+  # Grants the workflow permission to push generated files back to your repo
+  contents: write
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run main pipeline
+        run: python main_pipeline.py
+
+      - name: Commit and push generated files
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add config/Tickers.csv data/ results/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update market data and backtest results" && git push)
