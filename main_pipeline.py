@@ -7,6 +7,9 @@ from python.functions import refine_data
 from python.functions import add_date
 from python.functions import plot_graph
 cwd=Path.cwd()
+Path(cwd/"data"/"raw").mkdir(parents=True, exist_ok=True)
+Path(cwd/"data"/"processed").mkdir(parents=True, exist_ok=True)
+Path(cwd/"results").mkdir(parents=True, exist_ok=True)
 
 with open(cwd/"config"/"settings.json") as f:
     settings=json.load(f)
