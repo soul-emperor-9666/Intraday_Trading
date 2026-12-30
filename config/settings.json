@@ -7,7 +7,8 @@
   "portfolio": {
     "initial_capital": 100000,
     "capital_risk_per_trade": 0.1,
-    "max_open_positions": 5
+    "max_open_positions": 5,
+    "equity_stop":90000
   },
   "strategy": {
     "square_off_time": "15:15"
