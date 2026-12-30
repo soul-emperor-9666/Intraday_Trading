@@ -32,7 +32,7 @@ if "HDFC.NS" in tickers:
     tickers.remove("HDFC.NS")
 tickers.append("HDFCBANK.NS")
 
-tickers=sorted(list-(set(tickers)))
+tickers=sorted(list(set(tickers)))
 with open(cwd/"config"/"Tickers.csv",mode="w",newline="",encoding="utf-8" ) as f:
     writer=csv.writer(f)
     writer.writerows([ticker] for ticker in tickers)
