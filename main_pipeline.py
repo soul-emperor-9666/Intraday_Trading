@@ -7,9 +7,7 @@ from python.functions import refine_data
 from python.functions import add_date
 from python.functions import plot_graph
 cwd=Path.cwd()
-Path(cwd/"data"/"raw").mkdir(parents=True, exist_ok=True)
-Path(cwd/"data"/"processed").mkdir(parents=True, exist_ok=True)
-Path(cwd/"results").mkdir(parents=True, exist_ok=True)
+
 with open(cwd/"config"/"settings.json") as f:
     settings=json.load(f)
 
@@ -47,7 +45,7 @@ with open(cwd/"config"/"Tickers.csv",mode="r",newline="",encoding="utf-8") as f:
 import yfinance as yf
 for ticker in tickers:
     download_data(ticker,start,end,interval,cwd/"data"/"raw"/f'{ticker}.csv')
-#Handling edge cases: WIPRO was delisted on 30th sept 2025 and BSE was included'''
+#Handling edge cases: WIPRO was delisted on 30th sept 2025 and BSE was included
 tickers.append("WIPRO.NS")
 tickers.append("BSE.NS")
 tickers=sorted(list(set(tickers)))
