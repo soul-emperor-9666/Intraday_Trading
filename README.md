@@ -4,8 +4,8 @@ Backtesting bot for various intraday trading algorithms using yfinance hourly ca
 ## Status
 
 - Execution: backtesting only (no live orders, no broker API keys)
-- Data Source: Yahoo Finance NSE 1 hour candles via yfinance-free and no API key required
-- Strategy- Moving Average Crossover
+- Data Source: Yahoo Finance NSE 1 hour candles via yfinance — free and no API key required
+- Strategy: Moving Average Crossover
 
 ## Safety rules baked into this project
 - No live order placement code exists yet, backtest only.
@@ -16,7 +16,7 @@ Backtesting bot for various intraday trading algorithms using yfinance hourly ca
 - Config-driven setup: Keeping dates, intervals, portfolio limits, fee inputs, and strategy windows in (`config/settings.json`) makes experimenting easy without editing source code.
 - Wrote a fixed-width file formatter with f.seek() byte-offset binary search.
 
-## Steps taken to stimulate real world data
+## Steps taken to simulate real world data
 - Awareness of survivorship bias and corporate actions: Accounting for ticker demergers, mergers, and index swaps (rather than just using today's constituent list blindly)
 - Evaluating signals on the prior candle's Close and executing on the next candle's Open avoids basic signal lookahead
 - Realistic Indian market friction: Modeling brokerage caps, STT, NSE exchange charges, SEBI turnover fees, stamp duty, GST, and slippage
@@ -77,4 +77,7 @@ Intraday_Trading-main/
 | `ma_crossover` | `short_window` | `3` | Number of candles used for the short-term moving average |
 | `ma_crossover` | `score_ceiling` | `10.0` | Upper bound for crossover strength score to filter out overextended entries |
 | `ma_crossover` | `score_floor` | `1.0` | Lower bound for crossover strength score required to trigger a buy signal |
-````[cite: 4, 5, 6, 8]
+
+![Backtest Results](results/ma_crossover.png)
+
+"For educational and backtesting purposes only — not financial advice"
