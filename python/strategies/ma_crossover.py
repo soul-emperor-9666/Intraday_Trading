@@ -1,108 +1,142 @@
 import sys
 from pathlib import Path
-import json
+# Adds the parent folder to Python's search path
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+
 cwd=Path.cwd()
 from collections import deque
+
 import csv
 
-# Adds the parent folder ("project/") to Python's search path
-sys.path.append(str(Path(__file__).resolve().parent.parent))
+
 from functions import get_data_by_date
 from functions import friction_amount
+from functions import brokerage_amount
 from functions import add_date
+from functions import is_weekend
+from functions import run_metrics
 
-def average(arr,n):
-    sum=0
+def average(arr: deque[float],n: int) ->float:
+    amount=0
     arr=list(arr)
     for i in arr[::-1][:n]:
-        sum+=float(i)
-    return sum/n
-def ma_crossover(ticker_candles,start,end):
+        amount+=float(i)
+    return amount/n
+def ma_crossover(ticker_candles: dict,start: str,end: str, settings: dict):
     #Loading paramerters
-    with open(cwd/"config"/"settings.json","r") as f:
-        settings=json.load(f)
     capital=settings["portfolio"]["initial_capital"]
-    max_open_positions=settings["portfolio"]["max_open_positions"]
-    short_window=settings["ma_crossover"]["short_window"]
+    equity_stop=settings["portfolio"]["equity_stop"]
     long_window=settings["ma_crossover"]["long_window"]
+    short_window=settings["ma_crossover"]["short_window"]
+    max_open_positions=settings["portfolio"]["max_open_positions"]
+    slippage_pct=settings["friction"]["slippage_pct"]
+    capital_risk_pct_per_trade=settings["portfolio"]["capital_risk_pct_per_trade"]
 
+    #preparing for day start
     current_date=start
-    timestamps=['09:15','10:15','11:15','12:15','13:15','14:15','15:15']
+    timestamps=["09:15","10:15","11:15","12:15","13:15","14:15","15:15",]
     ticker_deque={ticker:deque(maxlen=long_window) for ticker in ticker_candles.keys()}
+    last_known_value={}
     trade_log=[["Date","Capital","Friction","Net PnL"],[current_date,capital,0,0]]
+    trades=[["Date","Time","Portfolio size","Quantity","Price","Friction","Ticker","Reason"]]
     while current_date!=end:
+        if is_weekend(current_date):
+            current_date=add_date(current_date,1)
+            continue
+        max_capital_per_stock=int(capital/max_open_positions)
         data={ticker:get_data_by_date(ticker,current_date,ticker_candles[ticker]) for ticker in ticker_candles.keys()}
-        #daily preparations
+        positions_held={}
+        friction=0
         total_buy=0
         total_sell=0
-        occupied_positions={}
-        
-        last_known_price={}
-
         for timestamp in timestamps:
+            value_held=0
+            for ticker in list(positions_held.keys()):
+                if timestamp in data[ticker].keys():
+                    last_known_value[ticker]=data[ticker][timestamp]["Open"]
+                value_held+=positions_held[ticker]*last_known_value[ticker]
             favourable_positions={}
-            ticker_score={}
+            ticker_score=[]
             for ticker in ticker_candles.keys():
                 if len(ticker_deque[ticker])==long_window:
                     crossover_strength=(average(ticker_deque[ticker],short_window)-average(ticker_deque[ticker],long_window))*100/average(ticker_deque[ticker],long_window)
-                    ticker_score[crossover_strength]=ticker
-            for score in sorted(ticker_score.keys(),reverse=True):
-                if score>0.5 and score<1.0 and len(favourable_positions)<max_open_positions:
-                    favourable_positions[ticker_score[score]]=score
+                    ticker_score.append((ticker,crossover_strength))
+            ticker_score.sort(key=lambda x: x[1], reverse=True)
+            for ticker,score in ticker_score:
+                if len(favourable_positions)<max_open_positions and score>settings["ma_crossover"]["score_floor"] and score<settings["ma_crossover"]["score_ceiling"]:
+                    favourable_positions[ticker]=score
             #trading with the data analyzed
             #SELL
-            for ticker in list(occupied_positions.keys()):
-                #Case1. Mandatory square off
-                if data[ticker] and timestamp==list(data[ticker].keys())[-1]:
-                    sell_price=occupied_positions[ticker]*(1-settings["friction"]["slippage_pct"]/100)*data[ticker][timestamp]["Open"]
-                    total_sell+=sell_price
-                    capital+=sell_price
-                    del occupied_positions[ticker]
-                    continue
-                '''#Case2. Ticker no longer in top position
-                elif ticker not in favourable_positions.keys():
+            #Case1. Manatory Square Off
+            if timestamp==settings["strategy"]["square_off_time"]:
+                for ticker in list(positions_held.keys()):
                     if timestamp in data[ticker].keys():
-                        sell_price=occupied_positions[ticker]*(1-settings["friction"]["slippage_pct"]/100)*data[ticker][timestamp]["Open"]
-                        total_sell+=sell_price
-                        capital+=sell_price
-                        del occupied_positions[ticker]'''
-                #Case2. Stop Loss hit
-                if data[ticker] and timestamp in data[ticker] and  timestamp in data[ticker].keys() and average(ticker_deque[ticker],long_window)>=data[ticker][timestamp]["Open"]:
-                    sell_price=occupied_positions[ticker]*(1-settings["friction"]["slippage_pct"]/100)*data[ticker][timestamp]["Open"]
-                    total_sell+=sell_price
-                    capital+=sell_price
-                    del occupied_positions[ticker]
+                        sell_value=data[ticker][timestamp]["Close"]*(1-slippage_pct/100)*positions_held[ticker]
+                        capital+=sell_value
+                        total_sell+=sell_value
+                        value_held-=sell_value
+                        friction+=brokerage_amount(0,sell_value,settings)
+                        trades.append([current_date,timestamp,round(capital+value_held,2),positions_held[ticker],round(sell_value,2),friction_amount(0,sell_value,brokerage_amount(0,sell_value,settings),settings),ticker,"Last Candle"])
+                        del positions_held[ticker]
+            #Case2. Stop Loss hit
+            for ticker in list(positions_held.keys()):
+                if average(ticker_deque[ticker],short_window)<average(ticker_deque[ticker],long_window) and timestamp in data[ticker].keys():
+                    sell_value=data[ticker][timestamp]["Close"]*(1-slippage_pct/100)*positions_held[ticker]
+                    capital+=sell_value
+                    total_sell+=sell_value
+                    value_held-=sell_value
+                    friction+=brokerage_amount(0,sell_value,settings)
+                    trades.append([current_date,timestamp,round(capital+value_held,2),positions_held[ticker],round(sell_value,2),friction_amount(0,sell_value,brokerage_amount(0,sell_value,settings),settings),ticker,"Stop Loss Hit"])
+                    del positions_held[ticker]
+                        
+                
             #HOLD
-            for ticker in occupied_positions.keys():
-                if ticker in favourable_positions.keys():
-                    pass
+            
             #BUY
-            if capital>=settings["portfolio"]["equity_stop"]:
+            if capital+value_held>equity_stop:
                 for ticker in favourable_positions.keys():
-                    if ticker not in occupied_positions.keys() and len(occupied_positions.keys())<max_open_positions:
-                        if timestamp in data[ticker].keys():
-                            quantity=int(min(capital*settings["portfolio"]["capital_risk_per_trade"]/(100*(data[ticker][timestamp]["Open"]-average(ticker_deque[ticker],long_window))),capital/(max_open_positions*data[ticker][timestamp]["Open"])))
-                            if quantity>0:
-                                buy_value=int(quantity)*(1+settings["friction"]["slippage_pct"]/100)*data[ticker][timestamp]["Open"]
-                                total_buy+=buy_value
-                                capital-=buy_value
-                                occupied_positions[ticker]=int(quantity)
-                                last_known_price[ticker]=data[ticker][timestamp]["Open"] 
+                    if timestamp in data[ticker].keys() and ticker not in positions_held.keys() and timestamp!="15:15" and len(positions_held)<max_open_positions:
+                        try:
+                            quantity=int(min(abs((capital*capital_risk_pct_per_trade/100)/(data[ticker][timestamp]["Open"]-average(ticker_deque[ticker],short_window))),abs(max_capital_per_stock/data[ticker][timestamp]["Open"])))
+                        except ZeroDivisionError:
+                            quantity=0
+                        if quantity>0:
+                            buy_value=data[ticker][timestamp]["Open"]*quantity*(1+slippage_pct/100)
+                            friction+=brokerage_amount(buy_value,0,settings)
+                            total_buy+=buy_value
+                            value_held+=buy_value
+                            capital-=buy_value
+                            positions_held[ticker]=quantity
+                            trades.append([current_date,timestamp,round(capital+value_held,2),positions_held[ticker],round(buy_value,2),friction_amount(buy_value,0,brokerage_amount(buy_value,0,settings),settings),ticker,"Bought"])
             #Updating moving crossover and preparing for next candle
             for ticker in ticker_candles.keys():
                 if timestamp in data[ticker].keys():
                     ticker_deque[ticker].append(data[ticker][timestamp]["Close"])
-                    last_known_price[ticker]=data[ticker][timestamp]["Close"]
-        for ticker in list(occupied_positions.keys()):
-            sell_price=occupied_positions[ticker]*(1-settings["friction"]["slippage_pct"]/100)*last_known_price[ticker]
-            total_sell+=sell_price
-            capital+=sell_price
-            del occupied_positions[ticker]
-        capital=round(capital-friction_amount(total_buy,total_sell),2)
-        trade_log.append([current_date,capital,round(friction_amount(total_buy,total_sell),2),round(capital-trade_log[-1][1],2)])
+                    last_known_value[ticker]=data[ticker][timestamp]["Close"]
+            
+        #SELL mandatory SquareOff
+        for ticker in list(positions_held.keys()):
+            sell_value=last_known_value[ticker]*(1-slippage_pct/100)*positions_held[ticker]
+            capital+=sell_value
+            total_sell+=sell_value
+            value_held-=sell_value
+            friction+=brokerage_amount(0,sell_value,settings)
+            trades.append([current_date,timestamp,round(capital+value_held,2),positions_held[ticker],round(sell_value,2),friction_amount(0,sell_value,brokerage_amount(0,sell_value,settings),settings),ticker,"End of Day Square Off"])
+            del positions_held[ticker]
+        friction=friction_amount(total_buy,total_sell,friction,settings)
+        capital=round(capital-friction,2)
+        trade_log.append([current_date,capital,round(friction),round(capital-trade_log[-1][1],2)])
         print(current_date,capital)
         current_date=add_date(current_date,1)
+
+    #Logging the trade results
     with open(cwd/"results"/"ma_crossover.csv",mode="w",newline="",encoding="utf-8") as f:
-        writer=csv.writer(f,delimiter=" ")
+        writer=csv.writer(f)
         writer.writerows(trade_log)
+    with open(cwd/"results"/"trades_ma_crossover.csv",mode="w",newline="",encoding="utf-8") as f:
+            writer=csv.writer(f)
+            writer.writerows(trades)
+    #Running metrics
+    run_metrics(trades,settings)
+    
 
