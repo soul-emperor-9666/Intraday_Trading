@@ -36,7 +36,10 @@ Intraday_Trading-main/
   README.md                 project documentation
   requirements.txt          Python package dependencies
 ```
-
+## How to Use this project
+- Use the file (`config/settings.json`) to adjust the parameter.
+- Run the Github Workflow
+- Results are stored in ('results/ma_crossover.png') as graph and ('results/ma_crossover.csv') as csv file.
 ## Configuration (`config/settings.json`)
 
 | Section | Variable | Value | Description |
