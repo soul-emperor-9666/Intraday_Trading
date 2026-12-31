@@ -1,14 +1,14 @@
 {
   "data": {
-    "start_date": "2025-12-24",
-    "end_date": "2026-12-24",
+    "start_date": "2025-12-31",
+    "end_date": "2026-12-31",
     "interval": "1h"
   },
   "portfolio": {
     "initial_capital": 100000,
-    "capital_risk_per_trade": 0.1,
-    "max_open_positions": 5,
-    "equity_stop":90000
+    "capital_risk_pct_per_trade": 0.05,
+    "max_open_positions": 1,
+    "equity_stop":0
   },
   "strategy": {
     "square_off_time": "15:15"
@@ -24,7 +24,9 @@
     "slippage_pct": 0.05
   },
   "ma_crossover":{
-    "long_window":21,
-    "short_window":9
+    "long_window":7,
+    "short_window":3,
+    "score_ceiling":10.0,
+    "score_floor":1.0
   }
 }
