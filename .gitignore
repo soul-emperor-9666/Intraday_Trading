@@ -1,12 +1,21 @@
+# Python bytecode and cache
 __pycache__/
 *.py[cod]
 *$py.class
 
+# Virtual environments
 .venv/
 venv/
-.env
+env/
 
+# Downloaded and processed market data
+data/raw/
+data/processed/
 
+# Keep results tracked (including ma_crossover.png for the README)
+!results/
+
+# OS and editor files
 .DS_Store
 Thumbs.db
 .vscode/
