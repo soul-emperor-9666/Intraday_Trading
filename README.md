@@ -103,6 +103,5 @@ Intraday_Trading-main/
 
 ---
 
-![Backtest Results](results/ma_crossover.png)
-
-"For educational and backtesting purposes only — not financial advice"
+"More strategies will be added to this project sooner."
+> *Disclaimer: For educational and backtesting purposes only — not financial advice.*
