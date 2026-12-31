@@ -39,7 +39,8 @@ Intraday_Trading-main/
 ## How to Use this project
 - Use the file (`config/settings.json`) to adjust the parameter.
 - Run the Github Workflow
-- Results are stored in ('results/ma_crossover.png') as graph and ('results/ma_crossover.csv') as csv file.
+- Results are stored in (`results/ma_crossover.png`) as graph and (`results/ma_crossover.csv`) as csv file.
+- Use (`results/trades_ma_crossover.csv`) to view each individual trade.
 ## Configuration (`config/settings.json`)
 
 | Section | Variable | Value | Description |
