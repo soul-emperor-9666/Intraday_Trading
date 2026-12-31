@@ -49,11 +49,17 @@ Intraday_Trading-main/
   requirements.txt          Python package dependencies
 ```
 ## How to Use this project
-- Use the file (`config/settings.json`) to adjust the parameter.
-- Run the Github Workflow
-- Results are stored in (`results/ma_crossover.png`) as graph and (`results/ma_crossover.csv`) as csv file.
+
+- Use the file (`config/settings.json`) to adjust the parameters.
+- **Run on GitHub:** Trigger the GitHub Workflow (`.github/workflows/run_pipeline.yml`).
+- **Run locally:**
+  ```bash
+  pip install -r requirements.txt
+  python main_pipeline.py
+  ```
+- Results are stored in (`results/ma_crossover.png`) as a graph and (`results/ma_crossover.csv`) as a CSV file.
 - Use (`results/trades_ma_crossover.csv`) to view each individual trade.
-## Configuration (`config/settings.json`)
+
 
 | Section | Variable | Value | Description |
 | :--- | :--- | :--- | :--- |
