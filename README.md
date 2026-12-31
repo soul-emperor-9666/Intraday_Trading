@@ -51,6 +51,7 @@ Intraday_Trading-main/
 ## How to Use this project
 
 - Use the file (`config/settings.json`) to adjust the parameters.
+- yfinance only provides hourly candles for past 730 days so make sure not to exceed it.
 - **Run on GitHub:** Trigger the GitHub Workflow (`.github/workflows/run_pipeline.yml`).
 - **Run locally:**
   ```bash
@@ -69,7 +70,7 @@ Intraday_Trading-main/
 | `portfolio` | `initial_capital` | `100000` | Starting portfolio capital (in INR) |
 | `portfolio` | `capital_risk_pct_per_trade` | `0.05` | Percentage of capital risked per trade for position sizing |
 | `portfolio` | `max_open_positions` | `1` | Maximum number of concurrent open positions allowed |
-| `portfolio` | `equity_stop` | `0` | Minimum portfolio value threshold below which new buy orders stop |
+| `portfolio` | `equity_stop` | `85000` | Minimum portfolio value threshold below which new buy orders stop |
 | `strategy` | `square_off_time` | `"15:15"` | Mandatory intraday exit time for all open positions |
 | `friction` | `brokerage_per_order` | `20` | Flat maximum brokerage fee per order (in INR) |
 | `friction` | `brokerage_pct` | `0.03` | Percentage-based brokerage fee per order |
@@ -83,6 +84,24 @@ Intraday_Trading-main/
 | `ma_crossover` | `short_window` | `3` | Number of candles used for the short-term moving average |
 | `ma_crossover` | `score_ceiling` | `10.0` | Upper bound for crossover strength score to filter out overextended entries |
 | `ma_crossover` | `score_floor` | `1.0` | Lower bound for crossover strength score required to trigger a buy signal |
+
+## Performance
+
+![Backtest Results](results/ma_crossover.png)
+
+| Metric | Value |
+| :--- | :--- |
+| **Total Return** | `-4.08%` |
+| **CAGR** | `-4.08%` |
+| **Win Rate** | `41.42%` |
+| **Average Win** | `128.10` |
+| **Average Loss** | `119.50` |
+| **Payoff Ratio** | `1.07` |
+| **Profit Factor** | `0.76` |
+| **Expectancy per Trade** | `-16.94` |
+| **Friction Drag %** | `27.89%` |
+
+---
 
 ![Backtest Results](results/ma_crossover.png)
 
