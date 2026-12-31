@@ -1,3 +1,6 @@
+# Intraday Trading
+Backtesting bot for various intraday trading algorithms using yfinance hourly candles. Focuses on only Nifty 50 stocks.
+
 ## Status
 
 - Execution: backtesting only (no live orders, no broker API keys)
@@ -8,6 +11,15 @@
 - No live order placement code exists yet, backtest only.
 - A cap on how much capital goes into one position
 - If equity falls below a certain fixed parameter (equity_stop) then the bot sells everything and stops buying new stocks.
+
+## Features
+- Config-driven setup: Keeping dates, intervals, portfolio limits, fee inputs, and strategy windows in (`config/settings.json`) makes experimenting easy without editing source code.
+- Wrote a fixed-width file formatter with f.seek() byte-offset binary search.
+
+## Steps taken to stimulate real world data
+- Awareness of survivorship bias and corporate actions: Accounting for ticker demergers, mergers, and index swaps (rather than just using today's constituent list blindly)
+- Evaluating signals on the prior candle's Close and executing on the next candle's Open avoids basic signal lookahead
+- Realistic Indian market friction: Modeling brokerage caps, STT, NSE exchange charges, SEBI turnover fees, stamp duty, GST, and slippage
 
 ## File Layout
 
