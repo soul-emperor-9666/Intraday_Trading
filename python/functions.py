@@ -2,13 +2,15 @@ import yfinance as yf
 import csv
 from datetime import datetime,timedelta
 from pathlib import Path
-import json
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
+import statistics
 cwd=Path.cwd()
-def download_data(ticker,start,end,interval,filepath):
+def download_data(ticker: str,start: str,end: str,interval: str,filepath: str):
     df=yf.download(ticker,start,end,interval=interval)
     ohlc=df[["Open","High","Low","Close"]]
     ohlc.to_csv(filepath)
-def refine_data(filepath_read,filepath_write,dict):
+def refine_data(filepath_read: str,filepath_write: str,ticker_candles: dict):
     data=[]
     with open(filepath_read,mode="r",newline="",encoding="utf-8") as f:
         
@@ -23,82 +25,80 @@ def refine_data(filepath_read,filepath_write,dict):
     with open(filepath_write,mode="w",newline="",encoding="utf-8") as f:
         i=0
         j=0
-        writer=csv.writer(f,delimiter=" ")
+        writer=csv.writer(f)
         for row in data:
-            if "0000000.0" not in row:
+            if "0000000.0" not in row and "000000nan" not in row:
                 writer.writerow(row)
                 i+=1
             else:
                 j+=1
     print(f"Written {i} rows, deleted {j} rows for {Path(filepath_read).name}.")
-    dict[Path(filepath_read).stem] = i
+    ticker_candles[Path(filepath_read).stem] = i
 
-def add_date(date_str,days):
+def add_date(date_str: str,days: int) ->str: 
     date=datetime.strptime(date_str,"%Y-%m-%d")
     date=date+timedelta(days)
     date_str=date.strftime("%Y-%m-%d")
     return date_str
-def get_line(filepath,n):
+def is_weekend(date_str: str) ->bool:
+    date=datetime.strptime(date_str, "%Y-%m-%d")
+    return date.weekday() >= 5
+def get_line(filepath: str,n: int) ->list:
     with open(filepath,"rb") as f:
         header_length=len(f.readline())
         row_length=len(f.readline())
         offset=header_length+(n-1)*row_length
         f.seek(offset)
-        return f.readline().decode("utf-8").replace('"','').split()
-def date_cmp(d1,d2):
-    date1=datetime.strptime(d1,"%Y-%m-%d")
-    date2=datetime.strptime(d2,"%Y-%m-%d")
+        return f.readline().decode("utf-8").replace('"','').replace(",", " ").split()
+def date_cmp(date_string_1: str,date_string_2: str) ->int:
+    date1=datetime.strptime(date_string_1,"%Y-%m-%d")
+    date2=datetime.strptime(date_string_2,"%Y-%m-%d")
     if (date1>date2):
         return 1
     elif (date1<date2):
         return -1
     else:
         return 0
-def get_data_by_date(ticker,date,candles):
+def get_data_by_date(ticker: str,date_str: str,candles: int) ->dict:
     left=1
     right=candles-1
     data=[]
     while (left<=right):
         mid=int((left+right)/2)
-        result=date_cmp(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid)[0],date)
+        result=date_cmp(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid)[0],date_str)
         if result==-1:
             left=mid+1
         elif result==1:
             right=mid-1
         else:
-            while mid>1 and (date_cmp(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid-1)[0],date))==0:
+            while mid>1 and (date_cmp(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid-1)[0],date_str))==0:
                 mid-=1
-            while mid<candles and (date_cmp(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid)[0],date))==0:
+            while mid<candles and (date_cmp(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid)[0],date_str))==0:
                 data.append(get_line(cwd/"data"/"processed"/f"{ticker}.csv",mid))
                 mid+=1
             break
     return {candle[1][:5]:{"Open":float(candle[2]),"High":float(candle[3]),"Low":float(candle[4]),"Close":float(candle[5])} for candle in data} 
-def friction_amount(buy_value,sell_value):
-    with open(cwd/"config"/"settings.json") as f:
-        settings=json.load(f)
-        friction=settings["friction"]
-        brokerage=min(friction['brokerage_per_order'],friction['brokerage_pct']*buy_value/100)+min(friction['brokerage_per_order'],friction['brokerage_pct']*sell_value/100) 
-        stt=round(friction['stt']*sell_value/100)
-        nse=friction['nse_exchange_transaction_charges']*(buy_value+sell_value)/100
-        sebi=friction['sebi_turnover_charges']*(buy_value+sell_value)/100
-        stamp_duty=round(friction["stamp_duty"]*buy_value/100)
-        gst=friction["gst"]*(brokerage+nse+sebi)/100
-        return round(brokerage+stt+nse+sebi+stamp_duty+gst,2)
-import csv
-from datetime import datetime
-import matplotlib.pyplot as plt
-import matplotlib.dates as mdates
+def brokerage_amount(buy_value: float, sell_value: float, settings: dict) ->float:
+    friction=settings["friction"]
+    brokerage=min(friction['brokerage_per_order'],friction['brokerage_pct']*buy_value/100)+min(friction['brokerage_per_order'],friction['brokerage_pct']*sell_value/100) 
+    return brokerage
+def friction_amount(buy_value: float,sell_value: float,brokerage: float, settings: dict) ->float:
+    friction=settings["friction"]
+    stt=round(friction['stt']*sell_value/100)
+    nse=friction['nse_exchange_transaction_charges']*(buy_value+sell_value)/100
+    sebi=friction['sebi_turnover_charges']*(buy_value+sell_value)/100
+    stamp_duty=round(friction["stamp_duty"]*buy_value/100)
+    gst=friction["gst"]*(brokerage+nse+sebi)/100
+    return round(brokerage+stt+nse+sebi+stamp_duty+gst,2)
 
-import csv
-from datetime import datetime
-import matplotlib.pyplot as plt
-import matplotlib.dates as mdates
+
+
 
 def plot_graph(filepath, output_filepath):
     with open(filepath, mode="r", newline="", encoding="utf-8") as f:
         next(f, None)
         next(f, None)
-        reader = csv.reader(f, delimiter=" ")
+        reader = csv.reader(f)
         
         dates = []
         capital = []
@@ -148,6 +148,49 @@ def plot_graph(filepath, output_filepath):
     plt.savefig(output_filepath, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
+def run_metrics(trades: list,settings: dict):
+    #Loading data
+    start=settings["data"]["start_date"]
+    end=settings["data"]["end_date"]
+    #1. Total return
+    total_return=(trades[-1][2]-trades[1][2])*100/trades[1][2]
+    
+    #2.Compound Annual Growth Rate
+    day_count=(datetime.strptime(end,"%Y-%m-%d")-datetime.strptime(start,"%Y-%m-%d")).days
+    if day_count!=0:
+        cagr=((trades[-1][2]/trades[1][2])**(365/day_count)-1)*100
+    else:
+        cagr=0
+    #3. Win rate and reelated
+    temp_trade_log={}
+    Winning_trades=[]
+    Losing_trades=[]
+    friction=[]
+    for trade in trades[1:]:
+        friction.append(trade[5])
+        key=f"{trade[0]}{trade[6]}"
+        if trade[-1] == "Bought":
+            temp_trade_log[key] = -(trade[4] + trade[5])
+        else:
+            temp_trade_log[key] += (trade[4] - trade[5])
+            if temp_trade_log[key]>0.0:
+                Winning_trades.append(round(temp_trade_log[key],2))
+            else:
+                Losing_trades.append(round(temp_trade_log[key],2))
+            del temp_trade_log[key]
+    win_rate=len(Winning_trades)*100/(len(Winning_trades)+len(Losing_trades))
+    avg_win=statistics.mean(Winning_trades) if Winning_trades else 0.0
+    avg_loss=abs(statistics.mean(Losing_trades)) if Losing_trades else 0.0
+
+    print("Total return : ",total_return)
+    print("Compound Annual Growth Rate : ",cagr)
+    print("Win Rate : ",win_rate)
+    print("Average Win : ",avg_win)
+    print("Average Loss : ",avg_loss)
+    if avg_loss!=0.0: print("Payoff Ratio : ",avg_win/avg_loss)
+    if abs(sum(Losing_trades))!=0.0: print("Profit factor : ",sum(Winning_trades)/abs(sum(Losing_trades)))
+    print("Expectancy per trade : ",win_rate*avg_win/100-(1-win_rate/100)*avg_loss)
+    if sum(Winning_trades)!=0.0: print("Friction drag % : ",sum(friction)*100/sum(Winning_trades))
 
 if __name__=="__main__":
     plot_graph(cwd/"results"/"ma_crossover.csv",cwd/"results"/"ma_crossover.png")
