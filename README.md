@@ -61,6 +61,7 @@ Intraday_Trading-main/
 - Results are stored in (`results/ma_crossover.png`) as a graph and (`results/ma_crossover.csv`) as a CSV file.
 - Use (`results/trades_ma_crossover.csv`) to view each individual trade.
 
+## Configuration
 
 | Section | Variable | Value | Description |
 | :--- | :--- | :--- | :--- |
@@ -103,5 +104,5 @@ Intraday_Trading-main/
 
 ---
 
-"More strategies will be added to this project sooner."
+"More strategies will be added to this project soon."
 > *Disclaimer: For educational and backtesting purposes only — not financial advice.*
