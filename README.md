@@ -1,4 +1,3 @@
-
 ## Status
 
 - Execution: backtesting only (no live orders, no broker API keys)
@@ -36,6 +35,7 @@ Intraday_Trading-main/
   main_pipeline.py          main orchestrator script
   README.md                 project documentation
   requirements.txt          Python package dependencies
+```
 
 ## Configuration (`config/settings.json`)
 
@@ -61,4 +61,4 @@ Intraday_Trading-main/
 | `ma_crossover` | `short_window` | `3` | Number of candles used for the short-term moving average |
 | `ma_crossover` | `score_ceiling` | `10.0` | Upper bound for crossover strength score to filter out overextended entries |
 | `ma_crossover` | `score_floor` | `1.0` | Lower bound for crossover strength score required to trigger a buy signal |
-```[cite: 4, 5, 8]
+````[cite: 4, 5, 6, 8]
