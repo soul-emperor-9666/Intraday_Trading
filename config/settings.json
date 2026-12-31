@@ -8,7 +8,7 @@
     "initial_capital": 100000,
     "capital_risk_pct_per_trade": 0.05,
     "max_open_positions": 1,
-    "equity_stop":0
+    "equity_stop":85000
   },
   "strategy": {
     "square_off_time": "15:15"
